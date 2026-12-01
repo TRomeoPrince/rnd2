@@ -19,7 +19,7 @@ HOP is a free, visual IPv4 networking playground you can run entirely in your br
 
 ## Launch
 
-Open `index.html` directly, or serve the folder locally (recommended for offline caching):
+Serve the folder locally (required by browsers for JavaScript modules; simply opening an HTML file with `file://` will not work):
 
 ```bash
 python -m http.server 8000
@@ -57,7 +57,7 @@ Deliberately out of scope: ARP tables, MAC learning, VLANs, DHCP, NAT, routing p
 
 Your topology is saved in **this browser's localStorage**, without being transmitted anywhere. Different browsers and devices have separate data; clearing browser storage may erase it. Use **Export lab** to create a backup and **Import lab** to replace your local copy. Imported JSON is validated and limited to 35 devices / 65 links. If localStorage is disabled or full, the interface shows a save warning.
 
-The service worker caches app assets after the first successful visit over HTTPS or localhost. Direct file opening works for the main app but not service-worker caching. Updates are fetched when online; if offline, cached files are used.
+The service worker caches app assets after the first successful visit over HTTPS or localhost. Opening the app from `file://` is not supported by modern browsers; use localhost or GitHub Pages. Updates are fetched when online; if offline, cached files are used.
 
 ## Project files
 

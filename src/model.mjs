@@ -145,6 +145,10 @@ export function simulatePing(lab,sourceId,targetId) {
   const srcNet=subnet(src.ip,src.mask),dstNet=subnet(dst.ip,dst.mask);
   if (!srcNet) return fail(src.name+" has an invalid IPv4 address or subnet mask.",[src.id]);
   if (!dstNet) return fail(dst.name+" has an invalid IPv4 address or subnet mask.",[src.id]);
+  if (srcNet.prefix < 31 && (srcNet.ip===srcNet.network || srcNet.ip===srcNet.broadcast))
+    return fail(src.name+" uses a network or broadcast address, not an assignable host IP.",[src.id]);
+  if (dstNet.prefix < 31 && (dstNet.ip===dstNet.network || dstNet.ip===dstNet.broadcast))
+    return fail(dst.name+" uses a network or broadcast address, not an assignable host IP.",[src.id]);
   if (src.ip===dst.ip) return fail("Both computers use the same IPv4 address. Give each device a unique address.",[src.id]);
   const isSameNetwork=arePeers(src,dst);
   const path=findPath(lab,src.id,dst.id,!isSameNetwork);
@@ -160,10 +164,11 @@ export function simulatePing(lab,sourceId,targetId) {
       return fail("Inter-subnet routing in this lab needs exactly one router along the path.",[src.id]);
     const r=lookup.get(routers[0]);
     const left=r.ifaces?.[0],right=r.ifaces?.[1];
-    const match=(iface,net)=>iface && subnet(iface.ip,iface.mask) && 
-      ipToInt(iface.ip)>=net.networkInt && ipToInt(iface.ip)<=net.broadcastInt;
-    const srcIface=match(left,srcNet)?left:match(right,srcNet)?right:null;
-    const dstIface=match(left,dstNet)?left:match(right,dstNet)?right:null;
+    // Both peers must agree they share a local network: a /32 router
+    // interface cannot reach a host just because its IP falls in the host's /24.
+    const match=(iface,host)=>iface && arePeers(iface,host);
+    const srcIface=match(left,src)?left:match(right,src)?right:null;
+    const dstIface=match(left,dst)?left:match(right,dst)?right:null;
     if (!srcIface || !dstIface || srcIface===dstIface)
       return fail(r.name+" must have one interface in each subnet. Check its two interface addresses.",[src.id]);
     if (!src.gateway || !parseIPv4(src.gateway) || src.gateway!==srcIface.ip)

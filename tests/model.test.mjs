@@ -129,3 +129,18 @@ test("cloneLab does not mutate the original",()=>{
   copy.devices[0].name="Changed";
   assert.notEqual(first.devices[0].name,copy.devices[0].name);
 });
+
+test("router interface subnet mask must allow the returning host",()=>{
+  const l=createPreset("routed");
+  l.devices.find(d=>d.type==="router").ifaces[0].mask="/32";
+  const r=simulatePing(l,l.from,l.to);
+  assert.equal(r.ok,false);
+  assert.match(r.reason,/interface/i);
+});
+test("ordinary /24 network or broadcast addresses cannot be host IPs",()=>{
+  const l=createPreset("lan");
+  l.devices[0].ip="192.168.10.0";
+  assert.match(simulatePing(l,l.from,l.to).reason,/broadcast address/);
+  l.devices[0].ip="192.168.10.255";
+  assert.match(simulatePing(l,l.from,l.to).reason,/broadcast address/);
+});
